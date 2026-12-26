@@ -175,6 +175,24 @@ surplusFeeInfo            = (0, address(0), 0)
 
 完整交易：[`0x032bc21e…6ec3`](https://bscscan.com/tx/0x032bc21eb967fecb07b407ddbe6a10ae55100f51c0a79b1b665976fc605d6ec3)
 
+### 官方地址 fork 复核
+
+`test/OfficialSettlementFork.t.sol` 直接针对 OKX 正版 BSC Settlement `0x25ED72C3f671b626810A6dB597DCFD50F215A423` 执行同样的零 `minReturn`、100% 费用订单：
+
+- 真实白名单 solver `0xdB80e46A39E939B5DA0FE96cf3608b8d418CDA91` 的 `isSolver` 为 `true`；
+- 我们的新 solver `0xD5551DA81F06DC5fCaA4634A6a9Ab04E41B73a26` 的 `isSolver` 为 `false`；
+- 官方 ApproveProxy 为 `0xd99cAE3FAC551f6b6Ba7B9f19bDD316951eeEE98`；
+- 官方 TokenApprove 为 `0x2c34A2Fb1d0b4f55de51E1d0bDEfaDDce6b7cDD6`；
+- 测试代币和订单均由我们创建，没有使用第三方资产。
+
+执行：
+
+```bash
+forge test --match-contract OfficialSettlementForkTest -vvv
+```
+
+结果：`1 passed`，victim 的 `100 FIN` 全部转给真实白名单 solver。这里使用真实 solver 身份进行 fork 模拟，没有向 OKX 官方主网合约广播攻击交易；我们的新地址直接调用官方合约会因 `not a solver` 被拒绝。
+
 ## 五、真实 Uniswap V2 LP 正常流程
 
 PancakeSwap V2 使用 Uniswap V2 Pair 架构，本次使用：
@@ -232,6 +250,7 @@ owner 添加 `1000 DIN + 1000 DOUT` 流动性：
 - `typed_data_zero.json`：零最低回报、100% 费用订单；
 - `typed_data_lp.json`：普通 LP 订单；
 - `typed_data_uniswap_lp.json`：真实 Uniswap V2 Pair 订单。
+- `test/OfficialSettlementFork.t.sol`：OKX 官方 Settlement 地址的 fork 复核。
 
 编译：
 
