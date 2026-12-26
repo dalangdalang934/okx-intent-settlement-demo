@@ -15,7 +15,20 @@
 
 ## 一、危险性与影响
 
-### 1. 未签名 solver fee 可以突破用户预期
+### 1. 正常 10% 滑点也可能被完整提取
+
+假设用户按报价预期收到 `100 DOUT`，接受 10% 滑点，因此签署 `minReturn = 90 DOUT`。如果市场实际可以提供 `100 DOUT`，恶意 solver 可以：
+
+1. 选择让用户最终只收到 `90 DOUT`；
+2. 通过 solver fee、surplus 或 interactions，将剩余 `10 DOUT` 转给自己或指定收款方。
+
+结果是：**用户承担了正常滑点，特权 solver 则把用户允许的滑点变成自己的收益。**
+
+因此，风险不只存在于 `minReturn = 0` 的极端订单：零最低回报时可以提取 100%，正常设置 10% 滑点时，这 10% 也可能被完整提取。具体可提取比例仍取决于订单签名最低回报和实际可成交价格。
+
+另外，`surplusFeeInfo` 的 50% 上限只针对 surplus 这一条收费通道，并不限制 solverFeeInfo 和 interactions，不能据此认为 solver 最多只能获得盈余的一半。
+
+### 2. 未签名 solver fee 可以突破用户预期
 
 `solverFeeInfo` 由 solver 在调用 `settle()` 时临时提供，不进入用户的 EIP-712 订单签名。solver 可以控制：
 
@@ -32,7 +45,7 @@
 - 前端展示的手续费与链上实际执行不一致；
 - 用户虽然设置了订单授权，却无法从订单签名中约束 solver 临时修改费用。
 
-### 2. Settlement 的任意 interactions 具有额外资产控制能力
+### 3. Settlement 的任意 interactions 具有额外资产控制能力
 
 `solver` 可以让 Settlement 执行几乎任意外部 `CALL`。目标合约看到的 `msg.sender` 是 Settlement，因此可以转移 Settlement 自己持有的 ERC20 或 ETH。
 
